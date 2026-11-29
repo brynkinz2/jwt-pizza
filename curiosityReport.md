@@ -24,6 +24,28 @@ kubectl get pods -w
 ```
 
 Some of the simple tests I did include deleting pods, scaling, updating, deploying bad updates, and health probing. With each test, the containers cleaned themselves up to exactly what they should be. When I deleted a pod, Kubernetes replaced it with a new one, so that it would be at exactly the count it should be at. When I scaled up from two to six pods, I watched as more were created and deployed.
+Here is the deployment yaml file I used.
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+```
 
 ![Screenshot](kubernetes.png)
 The really cool one was updating. When you update a container, there are limits set to how many pods can be updated at a time. This creates a rolling update effect and saves you when a bad deploy is set in place. When I did test the bad update, it update 25% at a time, ensuring that 75% was always working. Then a bad update can be fixed before rolling out again.
