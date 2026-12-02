@@ -1,4 +1,4 @@
-# Incident: YYYY-MM-DD HH-mm-ss
+# Incident: 2026-12-02 12:45:00
 
 ## Summary
 
