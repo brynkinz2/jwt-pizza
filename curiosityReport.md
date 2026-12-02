@@ -19,8 +19,132 @@ With my DoorDash example, it would be important that those servers stay up and r
 
 I used Claude to teach me how to use Kubernetes to run up several containers of JWT Pizza. I was able to run the following command to watch the pods as they changed and updated throughout my testing.
 
+### Reproduction Steps
+
+These steps run entirely on a local `kind` cluster in Docker, so nothing touches a real deployment. 
+
+**Environment:** macOS, Docker [version], kubectl [version], kind [version]. Check yours with `docker --version`, `kubectl version --client`, and `kind --version`.
+
+#### 1. Setup
+
+1. Start Docker Desktop.
+2. Install the tools: `brew install kubectl kind`
+3. Create the cluster and confirm it's ready:
+
+```bash
+kind create cluster --name curiosity
+kubectl get nodes
+```
+
+Expected: one node, `curiosity-control-plane`, with status `Ready`.
+
+#### 2. Base deployment
+
+Save this as `deployment.yaml`:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+```
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl get pods
+```
+
+In a second terminal, leave this running to watch every change live:
+
 ```bash
 kubectl get pods -w
+```
+
+#### 3. Self-healing
+
+```bash
+kubectl delete pod <pod-name>
+```
+
+Result: [how long the replacement took, and how its name differed].
+
+#### 4. Scaling
+
+```bash
+kubectl scale deployment web --replicas=6
+kubectl scale deployment web --replicas=2
+```
+
+Result: [which pods were terminated when scaling down].
+
+#### 5. Rolling update
+
+```bash
+kubectl set image deployment/web nginx=nginx:1.27
+kubectl rollout status deployment/web
+kubectl describe deployment web
+```
+
+Result: [how old and new pods overlapped, and the `maxSurge` and `maxUnavailable` values shown in the describe output].
+
+#### 6. Bad update and rollback
+
+The "bad update" is an image tag that doesn't exist, so the new pods can never start:
+
+```bash
+kubectl set image deployment/web nginx=nginx:does-not-exist
+kubectl get pods
+kubectl get rs
+kubectl describe pod <failing-pod-name>
+```
+
+Result: the new pods show `ImagePullBackOff` while the old pods keep running [add what you saw: how many old pods stayed up and how many new ones failed]. Kubernetes does not roll back on its own, so to recover:
+
+```bash
+kubectl rollout history deployment/web
+kubectl rollout undo deployment/web
+```
+
+#### 7. Health probe
+
+Add this under the container in `deployment.yaml` (same indentation as `image`). The path `/nope` doesn't exist in nginx, so the probe is guaranteed to fail:
+
+```yaml
+        livenessProbe:
+          httpGet:
+            path: /nope
+            port: 80
+          initialDelaySeconds: 3
+          periodSeconds: 3
+```
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl get pods
+kubectl describe pod <pod-name>
+```
+
+Result: the `RESTARTS` column climbed to [number] in [time], and the events showed [the probe failure message]. To confirm the fix, change the path to `/`, re-apply, and check that restarts stop.
+
+#### 8. Cleanup
+
+```bash
+kind delete cluster --name curiosity
 ```
 
 Some of the simple tests I did include deleting pods, scaling, updating, deploying bad updates, and health probing. With each test, the containers cleaned themselves up to exactly what they should be. When I deleted a pod, Kubernetes replaced it with a new one, so that it would be at exactly the count it should be at. When I scaled up from two to six pods, I watched as more were created and deployed.
