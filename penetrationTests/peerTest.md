@@ -6,7 +6,7 @@
 
 **Attack 1: Intruder Brute Force Password Attack**
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | December 8, 2026 |
 | Target | pizza.brynleespizza.click |
 | Classification | Broken Authentication (Identification and Authentication Failures) |
@@ -17,7 +17,7 @@
 
 **Attack 2: Sequencer Token Entropy Analysis**
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | December 8, 2026 |
 | Target | pizza.brynleespizza.click |
 | Classification | Broken Authentication (Identification and Authentication Failures) / Cryptographic Failures |
@@ -28,7 +28,7 @@
 
 **Attack 3: JWT Algorithm/Signature Tampering**
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | December 8, 2026 |
 | Target | pizza.brynleespizza.click |
 | Classification | Broken Authentication (Identification and Authentication Failures) |
