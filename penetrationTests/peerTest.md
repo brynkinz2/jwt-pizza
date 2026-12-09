@@ -12,7 +12,7 @@
 | Classification | Broken Authentication (Identification and Authentication Failures) |
 | Severity | 1 - Low |
 | Description | Used Burp Intruder to send a list of candidate passwords against the login endpoint (PUT /api/auth). The application correctly returned a successful response only for the valid password and failed for all incorrect attempts, with no evidence of account lockout, CAPTCHA, or rate limiting triggered during the attack. |
-| Images | screenshot |
+| Images | ![attack 1](bryn_att1.png) |
 | Corrections | None made. No password was successfully cracked and the app behaved correctly, but adding rate limiting or account lockout after repeated failures would further harden the login endpoint against larger-scale brute force attempts. |
 
 **Attack 2: Sequencer Token Entropy Analysis**
@@ -23,7 +23,7 @@
 | Classification | Broken Authentication (Identification and Authentication Failures) / Cryptographic Failures |
 | Severity | 2 - Medium |
 | Description | Used Burp Sequencer to capture and analyze auth tokens issued by the login endpoint. The overall quality of randomness was rated "extremely poor," with effective entropy estimated at only 4 bits at a 1% significance level. Low entropy in the token could make it easier for an attacker to predict or forge valid tokens. |
-| Images | add screenshot|
+| Images | ![attack 2](bryn_att2.png) | 
 | Corrections | make changes |
 
 **Attack 3: JWT Algorithm/Signature Tampering**
@@ -34,7 +34,7 @@
 | Classification | Broken Authentication (Identification and Authentication Failures) |
 | Severity | 0 - Unsuccessful |
 | Description | Attempted to escalate privileges by decoding the JWT payload, changing the role claim, and re-encoding it while reattaching the original signature. Sent the modified token to an authenticated endpoint. The server rejected the tampered token with an unauthorized response, indicating signature verification is correctly enforced. |
-| Images | Screenshot of Repeater request/response showing the rejected (unauthorized) response to the tampered token. |
+| Images | ![attack 3](bryn_att3.png) |
 | Corrections | None needed. The application correctly validated the token signature and rejected the modified payload. |
 
 **Attack 4: Broken Access Control - Unauthorized Franchise Deletion**
@@ -45,7 +45,7 @@
 | Classification | Broken Access Control |
 | Severity | 3 - High |
 | Description | Tested whether admin-only functionality enforces server-side role checks. Attempting to create a franchise (POST /api/franchise) using a diner-level account was correctly rejected. However, sending a DELETE request to the franchise endpoint (DELETE /api/franchise/:id) using the same diner token succeeded, allowing a non-admin user to delete a franchise. This indicates inconsistent authorization enforcement across admin endpoints - creation is protected, but deletion is not. |
-| Images | Screenshot of Repeater request/response showing successful franchise deletion using a diner-role token. |
+| Images | ![attack 4](bryn_att4.png) |
 | Corrections | Not yet made. Planned fix is to add server-side middleware that verifies the user's role claim includes admin before processing the DELETE /api/franchise/:id request, rather than relying only on the frontend to hide the delete option from non-admin users. |
 
 **Attack 5: SQL Injection via Profile Name Field**
@@ -56,7 +56,7 @@
 | Classification | Injection (SQL Injection) |
 | Severity | 2 - Medium |
 | Description | While testing the profile "name" field for XSS, an injected payload containing a single quote caused a backend SQL syntax error, revealing that user input is concatenated directly into a SQL query rather than parameterized. Follow-up testing with the payload test' OR '1'='1 against PUT /api/user/4 returned a 200 OK response, but instead of storing the literal string, the name field was overwritten with "1" - indicating the OR '1'='1' clause was evaluated as SQL logic rather than treated as plain text. This confirms the endpoint is vulnerable to SQL injection, though in this instance it only affected the authenticated user's own record. |
-| Images | Screenshot of the console SQL syntax error from the initial XSS test; screenshot of the Repeater request/response showing the corrupted name field ("1") after the injection payload. |
+| Images | ![attack 5](bryn_att5.png) |
 | Corrections | Not yet made. Planned fix is to replace string-concatenated SQL queries with parameterized queries/prepared statements on the user update endpoint (and audit other endpoints for the same pattern), so user input is never interpreted as executable SQL. |
 
 
@@ -123,7 +123,7 @@
 | Classification | Injection (SQL Injection) |
 | Severity | 0 - Unsuccessful |
 | Description | Attempted SQL injection via the profile name update endpoint (PUT /api/user/:id), using a single quote and a logic-based payload (test' OR '1'='1'). Both payloads were stored literally as plain text in the name field, with no SQL errors and no evidence of the injected logic being evaluated by the database. This indicates the endpoint properly escapes or parameterizes user input before executing the query. |
-| Images | [](att_chloe1.png) |
+| Images | ![](att_on_chloe1.png) |
 | Corrections | None needed - the endpoint correctly handled the injection attempt. |
 
 **Attack 2: Broken Access Control - Unauthorized Franchise Deletion**
@@ -134,7 +134,7 @@
 | Classification | Broken Access Control |
 | Severity | 3 - High |
 | Description | Tested whether admin-only franchise endpoints enforce server-side role checks using a diner-level account. Attempting to create a franchise (POST /api/franchise) with a diner token was correctly rejected. However, sending a DELETE request to the franchise endpoint (DELETE /api/franchise/:id) using the same diner token succeeded, allowing a non-admin user to delete a franchise. This shows inconsistent authorization enforcement - the create route checks the role, but the delete route does not. |
-| Images | [](att_chloe2.png) |
+| Images | ![](att_on_chloe2.png) |
 | Corrections | |
 
 **Attack 3: Insecure Direct Object Reference (IDOR) on User Profile Update**
@@ -145,12 +145,34 @@
 | Classification | Broken Access Control (IDOR) |
 | Severity | 0 - Unsuccessful |
 | Description | The application exclusively uses a self-referential /api/user/me pattern for profile reads, with the sole exception being the profile name update endpoint, which takes a numeric user ID directly in the request path. Attempted to modify another user's name by sending a PUT request to that endpoint with a different user's ID while authenticated as a diner-level account. The server returned an unauthorized response, correctly rejecting the request and confirming that ownership is verified server-side rather than trusted from the client-supplied ID. |
-| Images | [](att_chloe3.png) |
+| Images | ![](att_on_chloe3.png) |
 | Corrections | None needed - the endpoint correctly enforces ownership checks server-side, independent of what IDs the client sends. |
 
-## Peer Attacks
+**Attack 4: Mass Assignment via Registration Endpoint**
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control (Mass Assignment) |
+| Severity | 0 - Unsuccessful |
+| Description | Attempted privilege escalation by registering a new account via POST /api/auth with an added "roles":[{"role":"admin"}] field injected into the request body, alongside the standard name/email/password fields. The server ignored the client-supplied roles field and defaulted the new account to the diner role. Confirmed via the response body and by logging in as the new account, which only had standard diner-level access and privileges. |
+| Images | ![](att_on_chloe4_1.png) ![](att_on_chloe4_2.png) |
+| Corrections | None needed - the registration endpoint correctly disregards client-supplied role data and assigns roles server-side. |
 
-#### Attack on Brynlee
+**Attack 5: Price Tampering via Order Submission**
+
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control / Business Logic Vulnerability |
+| Severity | 2 - Medium |
+| Description | The order submission endpoint (POST /api/order) accepts a client-supplied "price" field for each item rather than calculating the price server-side from the menu. Modified the price field in the request body to both $0.00 and $5000 for order items, and the server accepted both without validation, confirming that a user could place orders for free or with arbitrary manipulated prices. |
+| Images | ![](att_on_chloe5.png) |
+| Corrections |  |
+
+
+### Chloe's Attacks on Brynlee
 | Item | Result |
 |------|------:|
 | Date | 12/09 | 
@@ -201,28 +223,6 @@
 | Images | ![](attack_on_bryn_5.png) |
 | Corrections | x |
 
-**Attack 4: Mass Assignment via Registration Endpoint**
-| Item | Result |
-|------|:------|
-| Date | December 9, 2026 |
-| Target | pizza.chloesneddon.com |
-| Classification | Broken Access Control (Mass Assignment) |
-| Severity | 0 - Unsuccessful |
-| Description | Attempted privilege escalation by registering a new account via POST /api/auth with an added "roles":[{"role":"admin"}] field injected into the request body, alongside the standard name/email/password fields. The server ignored the client-supplied roles field and defaulted the new account to the diner role. Confirmed via the response body and by logging in as the new account, which only had standard diner-level access and privileges. |
-| Images | [](att_chloe4.png) |
-| Corrections | None needed - the registration endpoint correctly disregards client-supplied role data and assigns roles server-side. |
-
-**Attack: Price Tampering via Order Submission**
-
-| Item | Result |
-|------|:------|
-| Date | December 9, 2026 |
-| Target | pizza.chloesneddon.com |
-| Classification | Broken Access Control / Business Logic Vulnerability |
-| Severity | 2 - Medium |
-| Description | The order submission endpoint (POST /api/order) accepts a client-supplied "price" field for each item rather than calculating the price server-side from the menu. Modified the price field in the request body to both $0.00 and $5000 for order items, and the server accepted both without validation, confirming that a user could place orders for free or with arbitrary manipulated prices. |
-| Images | [](att_chloe4.png) |
-| Corrections |  |
 
 
 ## Summary of Learnings
