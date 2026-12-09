@@ -148,6 +148,59 @@
 | Images | [](att_chloe3.png) |
 | Corrections | None needed - the endpoint correctly enforces ownership checks server-side, independent of what IDs the client sends. |
 
+## Peer Attacks
+
+#### Attack on Brynlee
+| Item | Result |
+|------|------:|
+| Date | 12/09 | 
+| Target | pizza.brynleespizza.click | 
+| Classification | Mishandled Exceptions |
+| Severity | 1 |
+| Description | Using Burp comparer, I discovered that the error message for a failed login (PUT /api/auth) returns information about service configuration and files. |
+| Images | ![](attack_on_bryn_1.png) |
+| Corrections | x |
+
+| Item | Result |
+|------|------:|
+| Date | 12/09 | 
+| Target | pizza.brynleespizza.click | 
+| Classification | Cryptographic Failures |
+| Severity | 4 |
+| Description | used Burp sequencer to find patterns in authentication through PUT /api/auth. Authentication Tokens were found to not  becompletely random and can therefore be guessed |
+| Images | ![](attack_on_bryn_2.png) |
+| Corrections | x |
+
+| Item | Result |
+|------|------:|
+| Date | 12/09 | 
+| Target | pizza.brynleespizza.click | 
+| Classification | Broken Access Control |
+| Severity | 4 |
+| Description | Used Burp interpreter to attempt a series of common password to a known username through PUT api/auth. Empty password field succeeded |
+| Images | ![attack 1](attack_on_bryn_3.png) |
+| Corrections | x |
+
+| Item | Result |
+|------|------:|
+| Date | 12/09 | 
+| Target | pizza.brynleespizza.click | 
+| Classification | Broken Access Control |
+| Severity | 0 |
+| Description | Attempted to order pizza's without authentication token. unauthorized error was returned |
+| Images | ![](attack_on_bryn_4.png) |
+| Corrections | None needed |
+
+| Item | Result |
+|------|------:|
+| Date | 12/09 | 
+| Target | pizza.brynleespizza.click | 
+| Classification | Mishandled Exceptions |
+| Severity | 1 |
+| Description | Attempted to inject into an sql query. Error message provided details about configuration of the query and exposes potential for an injection attack to be possible. |
+| Images | ![](attack_on_bryn_5.png) |
+| Corrections | x |
+
 **Attack 4: Mass Assignment via Registration Endpoint**
 | Item | Result |
 |------|:------|
