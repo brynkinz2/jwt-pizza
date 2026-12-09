@@ -69,3 +69,56 @@
 | Images | x |
 | Corrections | x |
 
+#### Chloe Sneddon
+
+| Item | Result |
+|------|------:|
+| Date | 12/08 | 
+| Target | pizza.chloesneddon.com | 
+| Classification | Broken Access Control |
+| Severity | 4 |
+| Description | Used Burp interpreter to attempt a series of common password to a known username through PUT api/auth. Empty password field succeeded |
+| Images | ![attack 1](chloe_attack_1.png) |
+| Corrections | added a check for non-empty password in service in database.js |
+
+| Item | Result |
+|------|------:|
+| Date | 12/08 | 
+| Target | pizza.chloesneddon.com |
+| Classification | Cryptographic Failures |
+| Severity | 4 |
+| Description | used Burp sequencer to find patterns in authentication through PUT /api/auth. Authentication Tokens were found to not  becompletely random and can therefore be guessed |
+| Images | ![pt 1](chloe_attack_2_1.png) ![](chloe_attack_2_2.png) |
+| Corrections | Secured auth tokens through additional use of a uuid to add complexity and randomness to auth token |
+
+| Item | Result |
+|------|------:|
+| Date | 12/08 | 
+| Target | pizza.chloesneddon.com |
+| Classification | Mishandled Exceptions |
+| Severity | 0 |
+| Description | Attempted to find a mishandled exception when a logout attempt is executed more than once. No sensitive data was returned |
+| Images | ![](chloe_attack_3.png) |
+| Corrections | No needed corrections |
+
+| Item | Result |
+|------|------:|
+| Date | 12/08 | 
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control |
+| Severity | 1 |
+| Description |  Gained a franchise list data without an authentication token. Burp Repeater Get /api/franchise |
+| Images | ![](chloe_attack_4.png) |
+| Corrections | added authentication requirements to GET /api/franchise request |
+
+| Item | Result |
+|------|------:|
+| Date | 12/08 | 
+| Target | pizza.chloesneddon.com |
+| Classification | Mishandled Exceptions |
+| Severity | 1 |
+| Description | Using Burp comparer, I discovered that the error message for a failed login (PUT /api/auth) returns information about service configuration and files. |
+| Images | ![](chloe_attack_5.png) |
+| Corrections | I figured out that all 500 and default errors contain the full stack trace. I fixed this by removing the trace message from the response object.     |
+
+
