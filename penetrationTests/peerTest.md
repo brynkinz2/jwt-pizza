@@ -48,7 +48,7 @@
 | Images | Screenshot of Repeater request/response showing successful franchise deletion using a diner-role token. |
 | Corrections | Not yet made. Planned fix is to add server-side middleware that verifies the user's role claim includes admin before processing the DELETE /api/franchise/:id request, rather than relying only on the frontend to hide the delete option from non-admin users. |
 
-## Attack 5: SQL Injection via Profile Name Field
+**Attack 5: SQL Injection via Profile Name Field**
 | Item | Result |
 |------|:------|
 | Date | December 9, 2026 |
@@ -59,20 +59,11 @@
 | Images | Screenshot of the console SQL syntax error from the initial XSS test; screenshot of the Repeater request/response showing the corrupted name field ("1") after the injection payload. |
 | Corrections | Not yet made. Planned fix is to replace string-concatenated SQL queries with parameterized queries/prepared statements on the user update endpoint (and audit other endpoints for the same pattern), so user input is never interpreted as executable SQL. |
 
-| Item | Result |
-|------|------:|
-| Date | x | 
-| Target | x | 
-| Classification | x |
-| Severity | x |
-| Description | x |
-| Images | x |
-| Corrections | x |
 
-#### Chloe Sneddon
+### Chloe Sneddon
 
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | 12/08 | 
 | Target | pizza.chloesneddon.com | 
 | Classification | Broken Access Control |
@@ -82,7 +73,7 @@
 | Corrections | added a check for non-empty password in service in database.js |
 
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | 12/08 | 
 | Target | pizza.chloesneddon.com |
 | Classification | Cryptographic Failures |
@@ -92,7 +83,7 @@
 | Corrections | Secured auth tokens through additional use of a uuid to add complexity and randomness to auth token |
 
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | 12/08 | 
 | Target | pizza.chloesneddon.com |
 | Classification | Mishandled Exceptions |
@@ -102,7 +93,7 @@
 | Corrections | No needed corrections |
 
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | 12/08 | 
 | Target | pizza.chloesneddon.com |
 | Classification | Broken Access Control |
@@ -112,7 +103,7 @@
 | Corrections | added authentication requirements to GET /api/franchise request |
 
 | Item | Result |
-|------|------:|
+|------|:------|
 | Date | 12/08 | 
 | Target | pizza.chloesneddon.com |
 | Classification | Mishandled Exceptions |
@@ -121,4 +112,61 @@
 | Images | ![](chloe_attack_5.png) |
 | Corrections | I figured out that all 500 and default errors contain the full stack trace. I fixed this by removing the trace message from the response object.     |
 
+## Peer Attacks
 
+### Brynlee's attacks on Chloe
+**Attack 1: SQL Injection via Profile Name Field**
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Injection (SQL Injection) |
+| Severity | 0 - Unsuccessful |
+| Description | Attempted SQL injection via the profile name update endpoint (PUT /api/user/:id), using a single quote and a logic-based payload (test' OR '1'='1'). Both payloads were stored literally as plain text in the name field, with no SQL errors and no evidence of the injected logic being evaluated by the database. This indicates the endpoint properly escapes or parameterizes user input before executing the query. |
+| Images | [](att_chloe1.png) |
+| Corrections | None needed - the endpoint correctly handled the injection attempt. |
+
+**Attack 2: Broken Access Control - Unauthorized Franchise Deletion**
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control |
+| Severity | 3 - High |
+| Description | Tested whether admin-only franchise endpoints enforce server-side role checks using a diner-level account. Attempting to create a franchise (POST /api/franchise) with a diner token was correctly rejected. However, sending a DELETE request to the franchise endpoint (DELETE /api/franchise/:id) using the same diner token succeeded, allowing a non-admin user to delete a franchise. This shows inconsistent authorization enforcement - the create route checks the role, but the delete route does not. |
+| Images | [](att_chloe2.png) |
+| Corrections | |
+
+**Attack 3: Insecure Direct Object Reference (IDOR) on User Profile Update**
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control (IDOR) |
+| Severity | 0 - Unsuccessful |
+| Description | The application exclusively uses a self-referential /api/user/me pattern for profile reads, with the sole exception being the profile name update endpoint, which takes a numeric user ID directly in the request path. Attempted to modify another user's name by sending a PUT request to that endpoint with a different user's ID while authenticated as a diner-level account. The server returned an unauthorized response, correctly rejecting the request and confirming that ownership is verified server-side rather than trusted from the client-supplied ID. |
+| Images | [](att_chloe3.png) |
+| Corrections | None needed - the endpoint correctly enforces ownership checks server-side, independent of what IDs the client sends. |
+
+**Attack 4: Mass Assignment via Registration Endpoint**
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control (Mass Assignment) |
+| Severity | 0 - Unsuccessful |
+| Description | Attempted privilege escalation by registering a new account via POST /api/auth with an added "roles":[{"role":"admin"}] field injected into the request body, alongside the standard name/email/password fields. The server ignored the client-supplied roles field and defaulted the new account to the diner role. Confirmed via the response body and by logging in as the new account, which only had standard diner-level access and privileges. |
+| Images | [](att_chloe4.png) |
+| Corrections | None needed - the registration endpoint correctly disregards client-supplied role data and assigns roles server-side. |
+
+**Attack: Price Tampering via Order Submission**
+
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza.chloesneddon.com |
+| Classification | Broken Access Control / Business Logic Vulnerability |
+| Severity | 2 - Medium |
+| Description | The order submission endpoint (POST /api/order) accepts a client-supplied "price" field for each item rather than calculating the price server-side from the menu. Modified the price field in the request body to both $0.00 and $5000 for order items, and the server accepted both without validation, confirming that a user could place orders for free or with arbitrary manipulated prices. |
+| Images | [](att_chloe4.png) |
+| Corrections |  |
