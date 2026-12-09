@@ -170,3 +170,11 @@
 | Description | The order submission endpoint (POST /api/order) accepts a client-supplied "price" field for each item rather than calculating the price server-side from the menu. Modified the price field in the request body to both $0.00 and $5000 for order items, and the server accepted both without validation, confirming that a user could place orders for free or with arbitrary manipulated prices. |
 | Images | [](att_chloe4.png) |
 | Corrections |  |
+
+
+## Summary of Learnings
+This deliverable was very cool for both of us to be able to explore not only vulnerabilities in security, but also software to find those vulnerabilities. Because in our school environment, website security is usually low stakes, it created an opportunity for us to see how important code structure is. It allowed us to see our code from a consumer POV and recognize things that we wouldn't want accessible in an attack. 
+
+One thing that we noticed was that auth tokens in JWT were not originally very random. In our old state of code, it would have been very easy for an attacker to brute force guess other users tokens, which is dangerous when on a website with sensitive data. Another cool thing to see was how there were levels to security, and it is important to prioritize protecting against the more severe attacks. For example, with tokens, it would obviously be bad if someone got into our JWT account by guessing our token, but it would be worse if when they got in, they had access to our password. So there was a second layer of protection in that way.
+
+Another big one that was not expected was error handling leaking information. We realized how important to have clean error handling so as not to expose sensitive information in those error messages. This was not something we have ever noticed in our projects throughout school, because when we are the only ones testing our code, its easy to miss things. Overall, we learned a lot about better systems for finding vulnerabilities, as well as how to tighten our security to avoid those vulnerabilities.
