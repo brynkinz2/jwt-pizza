@@ -2,7 +2,7 @@
 
 ## Self Attacks
 
-#### Brynlee Tew
+### Brynlee Tew
 
 **Attack 1: Intruder Brute Force Password Attack**
 | Item | Result |
@@ -36,6 +36,17 @@
 | Description | Attempted to escalate privileges by decoding the JWT payload, changing the role claim, and re-encoding it while reattaching the original signature. Sent the modified token to an authenticated endpoint. The server rejected the tampered token with an unauthorized response, indicating signature verification is correctly enforced. |
 | Images | Screenshot of Repeater request/response showing the rejected (unauthorized) response to the tampered token. |
 | Corrections | None needed. The application correctly validated the token signature and rejected the modified payload. |
+
+**Attack 4: Broken Access Control - Unauthorized Franchise Deletion**
+| Item | Result |
+|------|:------|
+| Date | December 8, 2026 |
+| Target | pizza-service.brynleespizza.click |
+| Classification | Broken Access Control |
+| Severity | 3 - High |
+| Description | Tested whether admin-only functionality enforces server-side role checks. Attempting to create a franchise (POST /api/franchise) using a diner-level account was correctly rejected. However, sending a DELETE request to the franchise endpoint (DELETE /api/franchise/:id) using the same diner token succeeded, allowing a non-admin user to delete a franchise. This indicates inconsistent authorization enforcement across admin endpoints - creation is protected, but deletion is not. |
+| Images | Screenshot of Repeater request/response showing successful franchise deletion using a diner-role token. |
+| Corrections | Not yet made. Planned fix is to add server-side middleware that verifies the user's role claim includes admin before processing the DELETE /api/franchise/:id request, rather than relying only on the frontend to hide the delete option from non-admin users. |
 
 
 | Item | Result |
