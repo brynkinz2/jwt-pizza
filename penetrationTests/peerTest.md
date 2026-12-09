@@ -48,6 +48,16 @@
 | Images | Screenshot of Repeater request/response showing successful franchise deletion using a diner-role token. |
 | Corrections | Not yet made. Planned fix is to add server-side middleware that verifies the user's role claim includes admin before processing the DELETE /api/franchise/:id request, rather than relying only on the frontend to hide the delete option from non-admin users. |
 
+## Attack 5: SQL Injection via Profile Name Field
+| Item | Result |
+|------|:------|
+| Date | December 9, 2026 |
+| Target | pizza-service.brynleespizza.click |
+| Classification | Injection (SQL Injection) |
+| Severity | 2 - Medium |
+| Description | While testing the profile "name" field for XSS, an injected payload containing a single quote caused a backend SQL syntax error, revealing that user input is concatenated directly into a SQL query rather than parameterized. Follow-up testing with the payload test' OR '1'='1 against PUT /api/user/4 returned a 200 OK response, but instead of storing the literal string, the name field was overwritten with "1" - indicating the OR '1'='1' clause was evaluated as SQL logic rather than treated as plain text. This confirms the endpoint is vulnerable to SQL injection, though in this instance it only affected the authenticated user's own record. |
+| Images | Screenshot of the console SQL syntax error from the initial XSS test; screenshot of the Repeater request/response showing the corrupted name field ("1") after the injection payload. |
+| Corrections | Not yet made. Planned fix is to replace string-concatenated SQL queries with parameterized queries/prepared statements on the user update endpoint (and audit other endpoints for the same pattern), so user input is never interpreted as executable SQL. |
 
 | Item | Result |
 |------|------:|
